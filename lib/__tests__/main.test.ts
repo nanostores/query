@@ -899,6 +899,37 @@ describe("mutator tests", () => {
       expect(mock).toHaveBeenCalledOnce();
     });
 
+    test("mutate resolves undefined for throttled calls", async () => {
+      const [, makeMutator] = nanoquery();
+      const mock = vi.fn().mockImplementation(async () => {
+        await delay(100);
+        return "ok";
+      });
+
+      const $mutate = makeMutator<void, string>(mock);
+      $mutate.listen(noop);
+
+      const first = $mutate.mutate();
+      await expect($mutate.mutate()).resolves.toBeUndefined();
+      await advance(200);
+      await expect(first).resolves.toBe("ok");
+      expect(mock).toHaveBeenCalledOnce();
+    });
+
+    test("mutate resolves undefined when the mutator throws", async () => {
+      const onError = vi.fn();
+      const [, makeMutator] = nanoquery({ onError });
+      const err = new Error("boom");
+      const $mutate = makeMutator<string, number>(async () => {
+        throw err;
+      });
+      $mutate.listen(noop);
+
+      await expect($mutate.mutate("x")).resolves.toBeUndefined();
+      expect(onError).toHaveBeenCalledWith(err);
+      expect($mutate.get().error).toBe(err);
+    });
+
     test("client-side idempotency of mutation calls can be toggled off", async () => {
       const [, makeMutator] = nanoquery();
       const mock = vi.fn().mockImplementation(async () => {

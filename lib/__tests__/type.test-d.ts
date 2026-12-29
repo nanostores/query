@@ -58,6 +58,13 @@ describe("types", () => {
     $mutate.mutate({ msg1: "" });
     expectTypeOf(error).toEqualTypeOf<Error | undefined>();
     expectTypeOf(data).toEqualTypeOf<Result | undefined>();
+    // mutate() resolves undefined when throttled or the mutator throws
+    expectTypeOf(mutate).returns.toEqualTypeOf<
+      Promise<Result | undefined>
+    >();
+    expectTypeOf($mutate.mutate).returns.toEqualTypeOf<
+      Promise<Result | undefined>
+    >();
 
     createMutator<Data, Result, Error>(
       // @ts-expect-error: incorrect Result
@@ -77,5 +84,8 @@ describe("types", () => {
     const fn = (_: (arg: string) => any) => {};
     fn(mutate);
     mutate();
+    expectTypeOf(mutate).returns.toEqualTypeOf<
+      Promise<{ res: number } | undefined>
+    >();
   });
 });
